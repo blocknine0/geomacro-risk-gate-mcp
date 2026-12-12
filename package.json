@@ -1,0 +1,25 @@
+{
+  "name": "geomacro-risk-gate-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for GeoMacro Live Ed25519-signed Geopolitics, Macro-FX, and Critical Minerals Risk Gate API (x402 USDC & API key).",
+  "type": "module",
+  "bin": {
+    "geomacro-risk-gate-mcp": "index.js"
+  },
+  "keywords": [
+    "mcp",
+    "geomacro",
+    "risk-gate",
+    "x402",
+    "usdc",
+    "geopolitics",
+    "sanctions",
+    "macro-fx",
+    "critical-minerals"
+  ],
+  "license": "MIT",
+  "homepage": "https://geomacro.live/risk-gate",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
