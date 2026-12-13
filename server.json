@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.blocknine0/geomacro-risk-gate-mcp",
+  "description": "Ed25519-signed Geopolitics, Macro-FX & Critical Minerals Risk Gate MCP (x402 USDC / API key).",
+  "repository": {
+    "url": "https://github.com/blocknine0/geomacro-risk-gate-mcp",
+    "source": "github",
+    "id": "1494073199"
+  },
+  "version": "1.0.2",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "geomacro-risk-gate-mcp",
+      "version": "1.0.2",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "description": "Optional GeoMacro API key (omit for x402 USDC pay-per-call mode)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true,
+          "name": "GEOMACRO_API_KEY"
+        }
+      ]
+    }
+  ]
+}
