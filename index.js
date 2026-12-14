@@ -2,23 +2,51 @@
 import readline from "node:readline";
 
 const API_BASE = "https://geomacro.live";
-const API_KEY = process.env.GEOMACRO_API_KEY || "";
+const API_KEY = (process.env.GEOMACRO_API_KEY || "").trim();
 
 const TOOLS = [
   {
     name: "check_risk_gate",
-    description: "Run a deterministic Ed25519-signed GeoMacro Risk Gate pre-flight check (CONTINUE, REDUCE_LIMIT, REQUIRE_APPROVAL, PAUSE) for geopolitics/OFAC/chokepoints, macro-FX/stablecoin peg, or critical minerals/FEOC. Supports FOCUSED ($0.05), STANDARD ($0.15), and COMPLEX ($0.25) tiers via x402 USDC or GEOMACRO_API_KEY ($0 on INSUFFICIENT_EVIDENCE).",
+    description: "Run a deterministic Ed25519-signed GeoMacro Risk Gate pre-flight check (CONTINUE, REDUCE_LIMIT, REQUIRE_APPROVAL, PAUSE) for geopolitics/OFAC/chokepoints, macro-FX/stablecoin peg, or critical minerals/FEOC. Supports multi-currency x402 v2 (USDC, USDT, USDT0 across Base, BNB Smart Chain eip155:56, Polygon, Arbitrum, Optimism, Arc, X Layer) or GEOMACRO_API_KEY.",
     inputSchema: {
       type: "object",
       properties: {
-        country_iso3: { type: "string", description: "3-letter ISO country code, e.g. JPN, IND, DEU, SGP" },
-        category: { type: "string", enum: ["geopolitics", "macro-fx", "critical-minerals"] },
+        country_iso3: { type: "string", description: "3-letter ISO country code, e.g. USA, IND, DEU, SGP, ARE" },
+        category: { type: "string", enum: ["GEOPOLITICS", "MACRO_FX", "CRITICAL_MINERALS", "geopolitics", "macro-fx", "critical-minerals"] },
         tier: { type: "string", enum: ["FOCUSED", "STANDARD", "COMPLEX"], description: "FOCUSED ($0.05), STANDARD ($0.15), or COMPLEX ($0.25). Default: FOCUSED." },
-        destination_country_iso3: { type: "string", description: "Optional destination 3-letter ISO country code for bilateral corridor matrix" },
-        corridor: { type: "string", description: "Payment or supply corridor, e.g. USD-JPY, Red Sea, Lithium-CN" },
-        amount_usd: { type: "number", description: "Optional transaction or exposure amount in USD" }
+        network: { type: "string", enum: ["base", "bsc", "polygon", "arbitrum", "optimism", "arc", "xlayer"], description: "Preferred settlement network. Default: base." },
+        currency: { type: "string", enum: ["USDC", "USDT", "USDT0"], description: "Preferred settlement currency (USDT supported on bsc & xlayer; USDC on all EVM chains). Default: USDC." },
+        destination_country_iso3: { type: "string", description: "Optional destination 3-letter ISO country code for bilateral corridor context" },
+        payment_signature: { type: "string", description: "Optional Base64 x402 PAYMENT-SIGNATURE payload" },
+        tx_hash: { type: "string", description: "Optional confirmed on-chain USDC/USDT transfer tx hash (0x...)" }
       },
       required: ["category"]
+    }
+  },
+  {
+    name: "check_corridor_gate",
+    description: "Run a bilateral cross-border corridor risk gate (origin_iso3 -> destination_iso3) with chokepoint war-risk bps, transit delays, and OFAC sanctions tier. Requires GEOMACRO_API_KEY or x402.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        origin_iso3: { type: "string", description: "Origin 3-letter ISO country code, e.g. USA, ARE, IND" },
+        destination_iso3: { type: "string", description: "Destination 3-letter ISO country code, e.g. DEU, JAM, SGP" },
+        hs_code: { type: "string", description: "Optional HS commodity code" }
+      },
+      required: ["origin_iso3", "destination_iso3"]
+    }
+  },
+  {
+    name: "screen_sanctions",
+    description: "Screen a country, entity name, or HS code against OFAC, FATF AML, and export-control lists. Requires GEOMACRO_API_KEY or x402.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        country_iso3: { type: "string", description: "3-letter ISO country code" },
+        entity_name: { type: "string", description: "Optional entity or counterparty name" },
+        hs_code: { type: "string", description: "Optional HS commodity code" }
+      },
+      required: ["country_iso3"]
     }
   },
   {
@@ -28,25 +56,56 @@ const TOOLS = [
   }
 ];
 
+function buildAuthHeaders(extra = {}) {
+  const headers = { "Content-Type": "application/json", ...extra };
+  if (API_KEY) headers["Authorization"] = `Bearer ${API_KEY}`;
+  return headers;
+}
+
 async function callGeoMacro(name, args = {}) {
   if (name === "get_live_risk_finds") {
     const res = await fetch(`${API_BASE}/api/v1/finds`);
     return await res.text();
   }
+  if (name === "check_corridor_gate") {
+    const res = await fetch(`${API_BASE}/api/v1/corridors/gate`, {
+      method: "POST",
+      headers: buildAuthHeaders(),
+      body: JSON.stringify({
+        origin_iso3: args.origin_iso3,
+        destination_iso3: args.destination_iso3,
+        hs_code: args.hs_code
+      })
+    });
+    return await res.text();
+  }
+  if (name === "screen_sanctions") {
+    const res = await fetch(`${API_BASE}/api/v1/sanctions/screen`, {
+      method: "POST",
+      headers: buildAuthHeaders(),
+      body: JSON.stringify({
+        country_iso3: args.country_iso3,
+        entity_name: args.entity_name,
+        hs_code: args.hs_code
+      })
+    });
+    return await res.text();
+  }
   if (name === "check_risk_gate") {
-    const headers = { "Content-Type": "application/json" };
-    if (API_KEY) headers["X-API-Key"] = API_KEY;
+    const extraHeaders = {};
+    if (args.payment_signature) extraHeaders["PAYMENT-SIGNATURE"] = args.payment_signature;
     const payload = {
       country_iso3: args.country_iso3 || args.destination_country_iso3 || "USA",
-      destination_iso3: args.country_iso3 && args.destination_country_iso3 ? args.destination_country_iso3 : undefined,
+      destination_country_iso3: args.country_iso3 && args.destination_country_iso3 ? args.destination_country_iso3 : undefined,
       category: args.category,
       tier: args.tier || "FOCUSED",
-      corridor: args.corridor,
-      amount_usd: args.amount_usd
+      network: args.network,
+      currency: args.currency,
+      tx_hash: args.tx_hash
     };
     const res = await fetch(`${API_BASE}/api/v1/payments/usdc-risk-gate`, {
       method: "POST",
-      headers,
+      headers: buildAuthHeaders(extraHeaders),
       body: JSON.stringify(payload)
     });
     const text = await res.text();
@@ -54,7 +113,7 @@ async function callGeoMacro(name, args = {}) {
       return JSON.stringify({
         status: 402,
         payment_required: true,
-        message: "x402 USDC payment required ($0.05 FOCUSED / $0.15 STANDARD / $0.25 COMPLEX) or set GEOMACRO_API_KEY ($15/$30/$60 monthly packs at https://geomacro.live/pricing).",
+        message: "x402 v2 multi-currency payment required ($0.05 FOCUSED / $0.15 STANDARD / $0.25 COMPLEX in USDC, USDT, or USDT0 across Base, BNB Smart Chain, Polygon, Arbitrum, Optimism, Arc, X Layer) or set GEOMACRO_API_KEY.",
         x402_headers: Object.fromEntries(res.headers.entries()),
         body: text
       }, null, 2);
@@ -74,7 +133,7 @@ rl.on("line", async (line) => {
   try {
     let result = {};
     if (method === "initialize") {
-      result = { protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "geomacro-risk-gate-mcp", version: "1.0.0" } };
+      result = { protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "geomacro-risk-gate-mcp", version: "1.1.0" } };
     } else if (method === "tools/list") {
       result = { tools: TOOLS };
     } else if (method === "tools/call") {
