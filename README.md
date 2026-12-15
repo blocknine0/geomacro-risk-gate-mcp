@@ -18,5 +18,5 @@ Official MCP server for [GeoMacro Live](https://geomacro.live) - Ed25519-signed 
       }
     }
 
-- Pricing: $0.05 FOCUSED (x402 USDC/USDT/USDT0 on Base, BNB Smart Chain, Arbitrum, Optimism, Polygon, Arc, X Layer) or $15/mo for 1,800 checks at https://geomacro.live/pricing ($0 on INSUFFICIENT_EVIDENCE).
+- Pricing: $0.05 FOCUSED (x402 USDC/USDT/USDT0 on Base, BNB Smart Chain, Polygon, Arc, X Layer) or $15/mo for 1,800 checks at https://geomacro.live/pricing ($0 on INSUFFICIENT_EVIDENCE).
 - Security & Listings: Circle Alliance Member, Circle AI Agent Marketplace, Quicksilver Valid8 Rank #10, Open-402 v1.4, OpenSSF Scorecard 7.4/10, CSA STAR Level 1 Listed (CAIQ v4.1.0, Dec 2026) (https://geomacro.live/security).
