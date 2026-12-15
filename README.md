@@ -1,5 +1,7 @@
 # geomacro-risk-gate-mcp
 
+<a href="https://fastdrop.dev/p/geomacro-global-risk-intelligence"><img src="https://fastdrop.dev/badge/geomacro-global-risk-intelligence.svg?award=2026-W50&kind=top-week" alt="GeoMacro Global Risk Intelligence - #1 this week on FastDrop" /></a>
+
 Official MCP server for [GeoMacro Live](https://geomacro.live) - Ed25519-signed Geopolitics, Macro-FX, and Critical Minerals Risk Gate API (`POST /api/v1/risk-gate`).
 
 ## Quick Install (Claude / Cursor / Windsurf / OpenClaw)
